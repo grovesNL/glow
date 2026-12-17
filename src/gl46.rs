@@ -1,6 +1,4 @@
-#![allow(unused)]
-#![no_std]
-#![allow(bad_style)]
+#![allow(bad_style, dead_code)]
 #![deny(missing_docs)]
 #![deny(missing_debug_implementations)]
 

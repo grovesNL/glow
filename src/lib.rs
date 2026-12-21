@@ -1979,13 +1979,17 @@ pub fn components_per_format(format: u32) -> usize {
         RED_INTEGER | GREEN_INTEGER | BLUE_INTEGER => 1,
         ALPHA | LUMINANCE | DEPTH_COMPONENT => 1,
         RG | LUMINANCE_ALPHA => 2,
+        RG_INTEGER => 2,
+        DEPTH_STENCIL => 2,
         RGB | BGR => 3,
+        RGB_INTEGER | BGR_INTEGER => 3,
         RGBA | BGRA => 4,
+        RGBA_INTEGER | BGRA_INTEGER => 4,
         _ => panic!("unsupported format: {:?}", format),
     }
 }
 
-/// Returns number of bytes used by pixel type (in one component)
+/// Returns the number of bytes used by one element of `pixel_type`.
 pub fn bytes_per_type(pixel_type: u32) -> usize {
     // per https://www.khronos.org/opengl/wiki/Pixel_Transfer#Pixel_type
     match pixel_type {
@@ -1994,12 +1998,34 @@ pub fn bytes_per_type(pixel_type: u32) -> usize {
         INT | UNSIGNED_INT => 4,
         HALF_FLOAT | HALF_FLOAT_OES => 2,
         FLOAT => 4,
+        UNSIGNED_SHORT_4_4_4_4 | UNSIGNED_SHORT_5_5_5_1 | UNSIGNED_SHORT_5_6_5 => 2,
+        UNSIGNED_INT_2_10_10_10_REV
+        | UNSIGNED_INT_10F_11F_11F_REV
+        | UNSIGNED_INT_5_9_9_9_REV
+        | UNSIGNED_INT_24_8 => 4,
+        FLOAT_32_UNSIGNED_INT_24_8_REV => 8,
         _ => panic!("unsupported pixel type: {:?}", pixel_type),
     }
 }
 
+/// Returns number of bytes used by one pixel of format and type.
+pub fn bytes_per_pixel(format: u32, pixel_type: u32) -> usize {
+    match pixel_type {
+        // Packed types already contain the whole pixel.
+        UNSIGNED_SHORT_4_4_4_4
+        | UNSIGNED_SHORT_5_5_5_1
+        | UNSIGNED_SHORT_5_6_5
+        | UNSIGNED_INT_2_10_10_10_REV
+        | UNSIGNED_INT_10F_11F_11F_REV
+        | UNSIGNED_INT_5_9_9_9_REV
+        | UNSIGNED_INT_24_8
+        | FLOAT_32_UNSIGNED_INT_24_8_REV => bytes_per_type(pixel_type),
+        _ => components_per_format(format) * bytes_per_type(pixel_type),
+    }
+}
+
 pub fn compute_size(width: i32, height: i32, format: u32, pixel_type: u32) -> usize {
-    width as usize * height as usize * components_per_format(format) * bytes_per_type(pixel_type)
+    width as usize * height as usize * bytes_per_pixel(format, pixel_type)
 }
 
 pub const ACTIVE_ATOMIC_COUNTER_BUFFERS: u32 = 0x92D9;
